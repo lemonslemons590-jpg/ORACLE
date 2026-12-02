@@ -8,6 +8,7 @@
     "start": "node server.js",
     "setup": "node scripts/init-db.js",
     "seed:admin": "node scripts/seed-admin.js",
+    "admin:reset-password": "node scripts/reset-admin-password.js",
     "seed:products": "node scripts/seed-products.js"
   },
   "dependencies": {

@@ -3,13 +3,14 @@ const appShell = document.getElementById('app-shell');
 const currency = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
 const pageNames = {
   overview: ['Resumen', 'VISTA GENERAL', 'Esto es lo que ocurre en tu tienda hoy.'],
-  products: ['Productos', 'TU COLECCIÓN', 'Administra prendas, precios e inventario.'],
+  products: ['Productos', 'TU COLECCIÓN', 'Edita precios e imágenes y administra la disponibilidad.'],
   orders: ['Pedidos', 'GESTIÓN DE VENTAS', 'Consulta las ventas de tu tienda.'],
   users: ['Clientes', 'COMUNIDAD LUNA', 'Consulta las cuentas y administra su acceso.'],
   admins: ['Administradores', 'GESTIÓN DEL EQUIPO', 'Controla quién tiene acceso al panel.']
 };
 let toastTimer;
 let currentAdmin;
+let productRecords = [];
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (character) => ({
@@ -118,12 +119,20 @@ async function loadOrders() {
 
 async function loadProducts() {
   const { products } = await request('/api/products');
-  document.getElementById('products-body').innerHTML = products.map((product) => `<tr>
+  productRecords = products;
+  document.getElementById('products-body').innerHTML = products.map((product) => {
+    const active = Number(product.active) === 1;
+    return `<tr>
     <td><strong>${escapeHtml(product.name || 'Prenda')}</strong>${product.description ? `<span class="cell-secondary">${escapeHtml(product.description)}</span>` : ''}</td>
     <td>${escapeHtml(product.category || '—')}${Number(product.demo) ? '<span class="demo-label">MUESTRA</span>' : ''}</td>
     <td><strong>${escapeHtml(currency.format(Number(product.price) || 0))}</strong></td>
-    <td>${escapeHtml(product.stock)}</td>
-    <td><span class="status-pill ${Number(product.active) ? 'success' : 'danger'}">${Number(product.active) ? 'Disponible' : 'Oculto'}</span></td></tr>`).join('');
+    <td>${escapeHtml(product.stock ?? 0)}</td>
+    <td><span class="status-pill ${active ? 'success' : 'danger'}">${active ? 'Disponible' : 'Oculto'}</span></td>
+    <td class="product-actions">
+      <button class="row-action" data-edit-product="${escapeHtml(product.id)}">Editar</button>
+      <button class="row-action ${active ? 'danger-action' : ''}" data-toggle-product="${escapeHtml(product.id)}" data-active="${active ? 0 : 1}">${active ? 'Eliminar' : 'Reactivar'}</button>
+    </td></tr>`;
+  }).join('');
   showEmpty('products-empty', products.length === 0);
 }
 
@@ -204,6 +213,48 @@ document.getElementById('logout-button').addEventListener('click', async () => {
 });
 document.getElementById('open-product-form').addEventListener('click', () => openModal('product-modal'));
 document.getElementById('open-admin-form').addEventListener('click', () => openModal('admin-modal'));
+document.getElementById('products-body').addEventListener('click', async (event) => {
+  const editButton = event.target.closest('[data-edit-product]');
+  if (editButton) {
+    const product = productRecords.find((item) => String(item.id) === editButton.dataset.editProduct);
+    if (!product) return;
+    const form = document.getElementById('product-edit-form');
+    form.dataset.productId = product.id;
+    form.elements.price.value = product.price;
+    form.elements.image.value = product.image || '/images/prenda.svg';
+    document.getElementById('product-edit-title').textContent = 'Actualizar prenda';
+    document.getElementById('product-edit-name').textContent = product.name;
+    document.getElementById('product-edit-message').textContent = '';
+    openModal('product-edit-modal');
+    return;
+  }
+
+  const toggleButton = event.target.closest('[data-toggle-product]');
+  if (!toggleButton) return;
+  const product = productRecords.find((item) => String(item.id) === toggleButton.dataset.toggleProduct);
+  if (!product) return;
+  const active = Number(toggleButton.dataset.active);
+  if (active === 0 && !window.confirm(`¿Eliminar "${product.name}" del catálogo? Se conservará su historial de pedidos y reseñas.`)) return;
+
+  toggleButton.disabled = true;
+  try {
+    if (active === 0) {
+      await request(`/api/products/${encodeURIComponent(product.id)}`, { method: 'DELETE' });
+      showToast('El producto se retiró del catálogo; su historial se conservó.');
+    } else {
+      await request(`/api/products/${encodeURIComponent(product.id)}/active`, {
+        method: 'PATCH',
+        body: JSON.stringify({ active: 1 })
+      });
+      showToast('El producto volvió a estar disponible.');
+    }
+    await Promise.all([loadProducts(), loadOverview()]);
+  } catch (error) {
+    showToast(error, true);
+  } finally {
+    toggleButton.disabled = false;
+  }
+});
 document.querySelectorAll('.close-modal').forEach((button) => button.addEventListener('click', () => {
   const modal = button.closest('.modal-backdrop');
   closeModal(modal.id);
@@ -228,6 +279,30 @@ document.getElementById('product-form').addEventListener('submit', async (event)
     showToast('La prenda se añadió a tu colección.');
   } catch (error) {
     message.textContent = error.message;
+  }
+});
+
+document.getElementById('product-edit-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const message = document.getElementById('product-edit-message');
+  const values = Object.fromEntries(new FormData(form));
+  values.price = Number(values.price);
+  message.textContent = '';
+  const submitButton = form.querySelector('button[type="submit"]');
+  submitButton.disabled = true;
+  try {
+    await request(`/api/products/${encodeURIComponent(form.dataset.productId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(values)
+    });
+    closeModal('product-edit-modal');
+    await Promise.all([loadProducts(), loadOverview()]);
+    showToast('Los cambios del producto se guardaron.');
+  } catch (error) {
+    message.textContent = error.message;
+  } finally {
+    submitButton.disabled = false;
   }
 });
 

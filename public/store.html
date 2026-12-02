@@ -4,18 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4f1ec">
-  <meta name="description" content="Prendas con estilo, piezas versátiles y básicos esenciales en Luna Estudio.">
-  <title>Luna Estudio — Viste a tu manera</title>
+  <meta name="description" content="Básicos de ropa para hombre: camisas, pantalones, camisetas y calzado para todos los días.">
+  <title>Luna Hombre — Básicos con carácter</title>
   <link rel="preconnect" href="https://images.unsplash.com">
   <link rel="stylesheet" href="/store.css">
   <script src="/store.js" defer></script>
 </head>
 <body>
-  <div class="announcement">ENVÍO GRATIS EN PEDIDOS MAYORES A $1,500 <span>·</span> NUEVA COLECCIÓN DISPONIBLE</div>
+  <div class="announcement">BÁSICOS PARA TODOS LOS DÍAS <span>·</span> ROPA Y CALZADO PARA HOMBRE</div>
   <header class="store-header">
-    <a class="wordmark" href="/" aria-label="Luna Estudio, inicio">LUNA<span> ESTUDIO</span></a>
+    <a class="wordmark" href="/" aria-label="Luna Hombre, inicio">LUNA<span> HOMBRE</span></a>
     <nav class="store-nav" aria-label="Navegación principal">
-      <a href="#novedades">Novedades</a><a href="#catalogo">Colección</a><a href="#historia">Nuestra esencia</a>
+      <a href="#novedades">Inicio</a><a href="#catalogo">Colección</a><a href="#resenas">Reseñas</a><a href="#historia">Nosotros</a>
     </nav>
     <div class="header-actions">
       <button class="account-trigger" id="account-open"><span aria-hidden="true">♙</span><span id="account-label">Mi cuenta</span></button>
@@ -25,25 +25,25 @@
 
   <main>
     <section class="hero" id="novedades">
-      <img class="hero-image" src="https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&amp;fit=crop&amp;w=2200&amp;q=85" alt="Mujeres luciendo prendas de moda en tonos neutros">
+      <img class="hero-image" src="https://images.unsplash.com/photo-1619603364937-8d7af41ef206?auto=format&amp;fit=crop&amp;w=2200&amp;q=85" alt="Hombre con un atuendo casual en tonos neutros">
       <div class="hero-overlay"></div>
       <div class="hero-copy">
-        <p class="eyebrow light">COLECCIÓN PRIMAVERA · 2026</p>
-        <h1>Tu estilo.<br><em>Tu propio ritmo.</em></h1>
-        <p>Piezas que se sienten tan bien como se ven. Descubre la nueva temporada.</p>
-        <a class="hero-link" href="#catalogo">DESCUBRE LA COLECCIÓN <span>↗</span></a>
+        <p class="eyebrow light">LUNA HOMBRE · BÁSICOS ESENCIALES</p>
+        <h1>Viste simple.<br><em>Vive a tu ritmo.</em></h1>
+        <p>Camisas, pantalones y calzado versátil para acompañarte todos los días.</p>
+        <a class="hero-link" href="#catalogo">EXPLORA LA COLECCIÓN <span>↗</span></a>
       </div>
-      <span class="hero-index">01 — LUNA ESTUDIO</span>
+      <span class="hero-index">01 — LUNA HOMBRE</span>
     </section>
 
     <section class="promise-row" aria-label="Beneficios">
-      <span>01 &nbsp; DISEÑO ATEMPORAL</span><span>02 &nbsp; DETALLES CON INTENCIÓN</span><span>03 &nbsp; HECHO PARA ACOMPAÑARTE</span>
+      <span>01 &nbsp; BÁSICOS ATEMPORALES</span><span>02 &nbsp; COMODIDAD DIARIA</span><span>03 &nbsp; ESTILO SIN COMPLICACIONES</span>
     </section>
 
     <section class="catalog-section" id="catalogo">
       <div class="section-heading">
-        <div><p class="eyebrow">SELECCIÓN LUNA</p><h2>Vestir también<br>es una forma de <em>sentir.</em></h2></div>
-        <p>Encuentra tus nuevos favoritos.<br>Prendas versátiles para todos tus días.</p>
+        <div><p class="eyebrow">LUNA HOMBRE</p><h2>Lo esencial,<br>con <em>carácter.</em></h2></div>
+        <p>Encuentra tus nuevos favoritos.<br>Prendas cómodas para cada día.</p>
       </div>
       <div class="collection-bar">
         <div class="category-filters" id="category-filters" aria-label="Filtrar por categoría"></div>
@@ -54,13 +54,45 @@
       <div class="empty-state hidden" id="empty-catalog"><span>✳</span><h3>Algo bonito está por llegar</h3><p>Estamos preparando la colección para ti.</p></div>
     </section>
 
+    <section class="reviews-section" id="resenas">
+      <div class="section-heading">
+        <div><p class="eyebrow">OPINIONES REALES</p><h2>La experiencia<br>también <em>cuenta.</em></h2></div>
+        <p>Lee reseñas de la comunidad<br>o comparte la tuya.</p>
+      </div>
+      <div class="review-summary" id="review-summary" aria-live="polite"></div>
+      <div class="reviews-layout">
+        <form class="review-form" id="review-form">
+          <p class="eyebrow">TU OPINIÓN</p>
+          <h3>Escribe una reseña</h3>
+          <label for="review-product">¿Qué prenda compraste?</label>
+          <select id="review-product" name="productId" required></select>
+          <fieldset class="rating-fieldset">
+            <legend>Tu calificación</legend>
+            <div class="rating-options" aria-label="Calificación de una a cinco estrellas">
+              <input id="rating-5" name="rating" type="radio" value="5" checked><label for="rating-5" aria-label="5 estrellas">★</label>
+              <input id="rating-4" name="rating" type="radio" value="4"><label for="rating-4" aria-label="4 estrellas">★</label>
+              <input id="rating-3" name="rating" type="radio" value="3"><label for="rating-3" aria-label="3 estrellas">★</label>
+              <input id="rating-2" name="rating" type="radio" value="2"><label for="rating-2" aria-label="2 estrellas">★</label>
+              <input id="rating-1" name="rating" type="radio" value="1"><label for="rating-1" aria-label="1 estrella">★</label>
+            </div>
+          </fieldset>
+          <label for="review-comment">Tu comentario</label>
+          <textarea id="review-comment" name="comment" rows="5" minlength="5" maxlength="1000" placeholder="Cuéntanos qué te pareció la prenda..." required></textarea>
+          <p class="review-auth-hint" id="review-auth-hint">Inicia sesión o crea una cuenta para publicar.</p>
+          <p class="auth-error" id="review-error" role="alert"></p>
+          <button class="checkout-button" id="review-submit" type="submit">Publicar reseña →</button>
+        </form>
+        <div class="review-feed" id="review-list" aria-live="polite"></div>
+      </div>
+    </section>
+
     <section class="story-section" id="historia">
-      <div class="story-image-wrap"><img src="https://images.unsplash.com/photo-1485230895905-ec40ba36b9bc?auto=format&amp;fit=crop&amp;w=1200&amp;q=85" alt="Detalle de una prenda de diseño y confección cuidadosa" loading="lazy"><span class="story-stamp">VÍSTETE<br>DE TI ✳</span></div>
-      <div class="story-copy"><p class="eyebrow">MENOS, PERO MEJOR</p><h2>Prendas para<br>volver a <em>elegir.</em></h2><p>Creemos en un armario que habla de ti. Siluetas cómodas, colores que combinan con tu vida y detalles que hacen especial lo cotidiano.</p><a href="#catalogo">ENCUENTRA TU FAVORITO <span>→</span></a></div>
+      <div class="story-image-wrap"><img src="https://images.unsplash.com/photo-1630667208073-82d53b1db540?auto=format&amp;fit=crop&amp;w=1200&amp;q=85" alt="Hombre con ropa casual de estilo atemporal" loading="lazy"><span class="story-stamp">LUNA<br>HOMBRE ✳</span></div>
+      <div class="story-copy"><p class="eyebrow">MENOS, PERO MEJOR</p><h2>Lo que usas<br>habla de <em>ti.</em></h2><p>Un armario práctico empieza con buenos básicos: cortes cómodos, colores fáciles de combinar y prendas para acompañarte todos los días.</p><a href="#catalogo">ENCUENTRA TU FAVORITO <span>→</span></a></div>
     </section>
   </main>
 
-  <footer class="store-footer"><a class="wordmark" href="/">LUNA<span> ESTUDIO</span></a><span>Tu estilo, a tu manera.</span><a href="/admin">Acceso administrador</a></footer>
+  <footer class="store-footer"><a class="wordmark" href="/">LUNA<span> HOMBRE</span></a><span>Básicos con carácter.</span><a href="/admin">Acceso administrador</a></footer>
 
   <div class="drawer-scrim hidden" id="drawer-scrim"></div>
   <aside class="cart-drawer" id="cart-drawer" aria-label="Tu bolsa de compras" aria-hidden="true">

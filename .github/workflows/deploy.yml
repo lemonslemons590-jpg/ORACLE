@@ -52,6 +52,8 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw 'Database setup failed.' }
             npm run seed:admin
             if ($LASTEXITCODE -ne 0) { throw 'Admin seed failed.' }
+            npm run seed:products
+            if ($LASTEXITCODE -ne 0) { throw 'Demo product seeding failed.' }
           }
           finally {
             Pop-Location

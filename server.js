@@ -158,6 +158,70 @@ app.get('/api/store/products', async (req, res, next) => {
   }
 });
 
+app.get('/api/store/reviews', async (req, res, next) => {
+  try {
+    const data = await withConnection(async (connection) => {
+      const summary = await connection.execute(
+        `SELECT COUNT(*) AS "count", NVL(AVG(R.RATING), 0) AS "average"
+         FROM CLOTHING_REVIEWS R
+         JOIN CLOTHING_PRODUCTS P ON P.PRODUCT_ID = R.PRODUCT_ID AND P.ACTIVE = 1
+         JOIN CLOTHING_USERS U ON U.USER_ID = R.USER_ID AND U.ACTIVE = 1`,
+        [],
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+      const reviews = await connection.execute(
+        `SELECT R.REVIEW_ID AS "id", P.NAME AS "productName",
+                SUBSTR(U.FULL_NAME, 1, INSTR(U.FULL_NAME || ' ', ' ') - 1) AS "customerName",
+                R.RATING AS "rating", R.REVIEW_TEXT AS "comment", R.CREATED_AT AS "createdAt"
+         FROM CLOTHING_REVIEWS R
+         JOIN CLOTHING_PRODUCTS P ON P.PRODUCT_ID = R.PRODUCT_ID AND P.ACTIVE = 1
+         JOIN CLOTHING_USERS U ON U.USER_ID = R.USER_ID AND U.ACTIVE = 1
+         ORDER BY R.CREATED_AT DESC FETCH FIRST 50 ROWS ONLY`,
+        [],
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+      return { summary: summary.rows[0], reviews: reviews.rows };
+    });
+    res.json(data);
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post('/api/store/reviews', requireCustomer, async (req, res, next) => {
+  try {
+    const productId = Number(req.body.productId);
+    const rating = Number(req.body.rating);
+    const comment = requireText(req.body.comment, 'El comentario', 1000);
+    if (!validId(productId)) throw httpError(400, 'Selecciona una prenda válida.');
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+      throw httpError(400, 'La calificación debe ser de 1 a 5 estrellas.');
+    }
+    if (comment.length < 5) throw httpError(400, 'El comentario debe tener al menos 5 caracteres.');
+
+    await withConnection(async (connection) => {
+      const result = await connection.execute(
+        `MERGE INTO CLOTHING_REVIEWS target
+         USING (
+           SELECT PRODUCT_ID FROM CLOTHING_PRODUCTS
+           WHERE PRODUCT_ID = :productId AND ACTIVE = 1
+         ) source
+         ON (target.USER_ID = :userId AND target.PRODUCT_ID = source.PRODUCT_ID)
+         WHEN MATCHED THEN UPDATE SET
+           target.RATING = :rating, target.REVIEW_TEXT = :comment, target.CREATED_AT = CURRENT_TIMESTAMP
+         WHEN NOT MATCHED THEN INSERT (USER_ID, PRODUCT_ID, RATING, REVIEW_TEXT)
+           VALUES (:userId, source.PRODUCT_ID, :rating, :comment)`,
+        { userId: req.account.id, productId, rating, comment }
+      );
+      if (!result.rowsAffected) throw httpError(404, 'La prenda seleccionada no está disponible.');
+      await connection.commit();
+    });
+    res.status(201).json({ ok: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
 app.post('/api/store/register', async (req, res, next) => {
   try {
     const name = requireText(req.body.name, 'El nombre', 100);
@@ -431,6 +495,69 @@ app.post('/api/products', requireAdmin, async (req, res, next) => {
       return { id: result.outBinds.id[0], name, category, price, stock };
     });
     res.status(201).json({ product });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.patch('/api/products/:id', requireAdmin, async (req, res, next) => {
+  try {
+    if (!validId(req.params.id)) throw httpError(400, 'Producto inválido.');
+    const price = Number(req.body.price);
+    const image = typeof req.body.image === 'string' ? req.body.image.trim() : '';
+    if (!Number.isFinite(price) || price <= 0 || price > 99999999) {
+      throw httpError(400, 'Ingresa un precio válido mayor que cero.');
+    }
+    if (!validImage(image)) throw httpError(400, 'La imagen debe ser una URL HTTPS o una ruta local /images/.');
+
+    const rowsAffected = await withConnection(async (connection) => {
+      const result = await connection.execute(
+        `UPDATE CLOTHING_PRODUCTS SET PRICE = :price, IMAGE_URL = :image
+         WHERE PRODUCT_ID = :id`,
+        { price, image, id: Number(req.params.id) }
+      );
+      if (result.rowsAffected) await connection.commit();
+      return result.rowsAffected;
+    });
+    if (!rowsAffected) throw httpError(404, 'No se encontró el producto.');
+    res.json({ ok: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.delete('/api/products/:id', requireAdmin, async (req, res, next) => {
+  try {
+    if (!validId(req.params.id)) throw httpError(400, 'Producto inválido.');
+    const rowsAffected = await withConnection(async (connection) => {
+      const result = await connection.execute(
+        `UPDATE CLOTHING_PRODUCTS SET ACTIVE = 0
+         WHERE PRODUCT_ID = :id AND ACTIVE = 1`,
+        { id: Number(req.params.id) }
+      );
+      if (result.rowsAffected) await connection.commit();
+      return result.rowsAffected;
+    });
+    if (!rowsAffected) throw httpError(404, 'No se encontró un producto disponible para eliminar.');
+    res.json({ ok: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.patch('/api/products/:id/active', requireAdmin, async (req, res, next) => {
+  try {
+    if (!validId(req.params.id) || ![0, 1].includes(req.body.active)) throw httpError(400, 'Solicitud inválida.');
+    const rowsAffected = await withConnection(async (connection) => {
+      const result = await connection.execute(
+        'UPDATE CLOTHING_PRODUCTS SET ACTIVE = :active WHERE PRODUCT_ID = :id',
+        { active: req.body.active, id: Number(req.params.id) }
+      );
+      if (result.rowsAffected) await connection.commit();
+      return result.rowsAffected;
+    });
+    if (!rowsAffected) throw httpError(404, 'No se encontró el producto.');
+    res.json({ ok: true });
   } catch (error) {
     next(error);
   }

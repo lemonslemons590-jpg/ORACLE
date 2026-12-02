@@ -1,6 +1,6 @@
-# Luna Estudio — tienda de ropa
+# Luna Hombre — básicos y calzado para hombre
 
-Tienda en línea y panel administrativo en español, conectados a Oracle Database (por ejemplo, FreeSQL o Oracle Autonomous Database Free). Incluye catálogo con filtros y búsqueda, bolsa de compra, registro de clientes, pedidos con inventario transaccional y administración de productos, clientes y administradores.
+Tienda en línea para hombre, conectada a Oracle Database (por ejemplo, FreeSQL o Oracle Autonomous Database Free). Incluye catálogo con filtros, bolsa de compra, cuentas de clientes, pedidos, reseñas por producto y administración de productos (precio, imagen y disponibilidad).
 
 ## Requisitos
 
@@ -17,8 +17,11 @@ Tienda en línea y panel administrativo en español, conectados a Oracle Databas
 5. Genera un valor secreto aleatorio para `JWT_SECRET` (al menos 32 caracteres) y configura `SEED_ADMIN_NAME`, `SEED_ADMIN_EMAIL` y `SEED_ADMIN_PASSWORD`.
 6. Prepara las tablas con `npm run setup`.
 7. Crea el primer administrador con `npm run seed:admin`. El comando no modifica una cuenta existente.
-8. (Opcional) Carga el catálogo ilustrativo con `npm run seed:products`. Se inserta solo si la tabla de productos está vacía. Los productos de muestra y pedidos que los incluyan se marcan como demostración; revisa imágenes, precios e inventario antes de ofrecer prendas reales.
+   Si ya existe y necesitas sincronizar su contraseña con `SEED_ADMIN_PASSWORD`, ejecuta `npm run admin:reset-password`.
+8. Carga o actualiza el catálogo ilustrativo con `npm run seed:products`: 4 camisas, 3 pantalones, 2 camisetas, 3 tenis y 2 zapatos casuales. El comando conserva el inventario existente, solo ajusta productos de muestra y omite la carga si ya hay productos reales. Los productos de muestra y pedidos que los incluyan se marcan como demostración.
 9. Inicia el sitio con `npm start`. La tienda queda en `http://localhost:3000` y el panel en `http://localhost:3000/admin`.
+
+Los clientes con cuenta pueden publicar una reseña de 1 a 5 estrellas por producto; pueden actualizarla y las reseñas se guardan en Oracle.
 
 La aplicación acepta conexiones `TCPS` (TLS) en modo Thin de `node-oracledb`, sin Oracle Client. Usa Wallet solo si tu proveedor lo requiere. No guardes contraseñas, archivos Wallet o llaves en el código. En producción, configura `NODE_ENV=production` y sirve el sitio por HTTPS para habilitar las cookies seguras.
 

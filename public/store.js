@@ -6,6 +6,7 @@ let currentCategory = 'Todos';
 let searchTerm = '';
 let customer = null;
 let pendingCheckout = false;
+let pendingReview = false;
 let toastTimer;
 
 function escapeHtml(value) {
@@ -91,6 +92,52 @@ function renderProducts() {
   });
 }
 
+function renderReviewProducts() {
+  const select = document.getElementById('review-product');
+  const currentId = select.value;
+  select.innerHTML = products.map((product) => `
+    <option value="${escapeHtml(String(product.id))}">${escapeHtml(product.name || 'Prenda')}</option>
+  `).join('');
+  if (products.some((product) => String(product.id) === currentId)) select.value = currentId;
+  document.getElementById('review-submit').disabled = products.length === 0;
+}
+
+function formatReviewDate(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium' }).format(date);
+}
+
+async function loadReviews() {
+  const list = document.getElementById('review-list');
+  try {
+    const { reviews, summary } = await api('/api/store/reviews');
+    list.classList.remove('reviews-empty');
+    const count = Number(summary.count) || 0;
+    const average = Number(summary.average) || 0;
+    document.getElementById('review-summary').innerHTML = `
+      <strong>${count ? average.toFixed(1) : '—'}</strong>
+      <span class="review-summary-stars" aria-label="${count ? `${average.toFixed(1)} de 5 estrellas` : 'Sin calificaciones'}">${count ? '★'.repeat(Math.round(average)) : '☆☆☆☆☆'}</span>
+      <span>${count} ${count === 1 ? 'reseña' : 'reseñas'}</span>
+    `;
+    list.innerHTML = reviews.length ? reviews.map((review) => {
+      const rating = Number(review.rating);
+      return `<article class="review-card">
+        <div class="review-card-header">
+          <strong>${escapeHtml(review.customerName || 'Cliente')}</strong>
+          <span class="review-date">${escapeHtml(formatReviewDate(review.createdAt))}</span>
+        </div>
+        <p class="review-product-name">${escapeHtml(review.productName || 'Prenda')}</p>
+        <span class="review-stars" aria-label="${rating} de 5 estrellas">${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}</span>
+        <p class="review-comment">${escapeHtml(review.comment)}</p>
+      </article>`;
+    }).join('') : '<p class="reviews-empty">Todavía no hay reseñas. Cuando pruebes una prenda, comparte aquí tu experiencia.</p>';
+  } catch (error) {
+    list.textContent = `No se pudieron cargar las reseñas: ${error.message}`;
+    list.classList.add('reviews-empty');
+  }
+}
+
 function persistCart() {
   try {
     localStorage.setItem('luna-cart', JSON.stringify([...cart.entries()]));
@@ -166,6 +213,9 @@ function setAuthMode(mode) {
 function updateCustomer(user) {
   customer = user;
   document.getElementById('account-label').textContent = user ? user.name.split(' ')[0] : 'Mi cuenta';
+  document.getElementById('review-auth-hint').textContent = user
+    ? `Publicas como ${user.name.split(' ')[0]}. Puedes actualizar tu reseña de cada prenda.`
+    : 'Inicia sesión o crea una cuenta para publicar.';
 }
 
 async function loadStore() {
@@ -180,7 +230,9 @@ async function loadStore() {
     notice.classList.toggle('hidden', !demoProducts);
     renderCategories();
     renderProducts();
+    renderReviewProducts();
     loadCart();
+    await loadReviews();
   } catch (error) {
     document.getElementById('store-notice').textContent = error.message;
     document.getElementById('store-notice').classList.remove('hidden');
@@ -234,9 +286,15 @@ document.getElementById('account-open').addEventListener('click', () => customer
     }).catch((error) => showToast(error, true))
     : undefined)
   : openAuth('login'));
-document.querySelectorAll('[data-close-auth]').forEach((button) => button.addEventListener('click', closeAuth));
+document.querySelectorAll('[data-close-auth]').forEach((button) => button.addEventListener('click', () => {
+  pendingReview = false;
+  closeAuth();
+}));
 document.getElementById('auth-scrim').addEventListener('click', (event) => {
-  if (event.target.id === 'auth-scrim') closeAuth();
+  if (event.target.id === 'auth-scrim') {
+    pendingReview = false;
+    closeAuth();
+  }
 });
 document.querySelectorAll('[data-auth-mode]').forEach((button) => button.addEventListener('click', () => setAuthMode(button.dataset.authMode)));
 
@@ -252,6 +310,7 @@ document.getElementById('customer-login').addEventListener('submit', async (even
     closeAuth();
     showToast(`Qué gusto verte, ${user.name.split(' ')[0]}.`);
     if (pendingCheckout) await checkout();
+    if (pendingReview) await submitReview();
   } catch (error) {
     message.textContent = error.message;
   }
@@ -269,10 +328,50 @@ document.getElementById('customer-register').addEventListener('submit', async (e
     closeAuth();
     showToast(`Tu cuenta está lista, ${user.name.split(' ')[0]}.`);
     if (pendingCheckout) await checkout();
+    if (pendingReview) await submitReview();
   } catch (error) {
     message.textContent = error.message;
   }
 });
+
+async function submitReview() {
+  if (!customer) {
+    pendingReview = true;
+    openAuth('login');
+    return;
+  }
+
+  pendingReview = false;
+  const form = document.getElementById('review-form');
+  const button = document.getElementById('review-submit');
+  const errorMessage = document.getElementById('review-error');
+  const values = Object.fromEntries(new FormData(form));
+  errorMessage.textContent = '';
+  button.disabled = true;
+  try {
+    await api('/api/store/reviews', {
+      method: 'POST',
+      body: JSON.stringify({
+        productId: Number(values.productId),
+        rating: Number(values.rating),
+        comment: values.comment
+      })
+    });
+    form.reset();
+    await loadReviews();
+    showToast('Tu reseña se publicó correctamente.');
+  } catch (error) {
+    if (error.message.includes('Inicia sesión')) {
+      updateCustomer(null);
+      pendingReview = true;
+      openAuth('login');
+    } else {
+      errorMessage.textContent = error.message;
+    }
+  } finally {
+    button.disabled = products.length === 0;
+  }
+}
 
 async function checkout() {
   if (!cart.size) return;
@@ -308,6 +407,10 @@ async function checkout() {
   }
 }
 
+document.getElementById('review-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  submitReview();
+});
 document.getElementById('checkout-button').addEventListener('click', checkout);
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') {
