@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f3ef">
+  <title>Luna Estudio — Administración</title>
+  <link rel="stylesheet" href="/admin.css">
+  <script src="/admin.js" defer></script>
+</head>
+<body>
+  <section class="login-screen" id="login-screen">
+    <div class="login-aside"><a href="/" class="login-brand">LUNA<span> ESTUDIO</span></a><div><p>DISEÑO PARA<br>LA VIDA REAL.</p><span>ADMINISTRACIÓN · 2026</span></div></div>
+    <div class="login-main"><div class="login-card"><p class="eyebrow">PANEL DE CONTROL</p><h1>Qué bueno<br>tenerte <em>de vuelta.</em></h1><p class="muted">Ingresa a tu cuenta para gestionar la tienda.</p>
+      <form id="login-form" class="stack-form"><label>Correo electrónico<input name="email" type="email" autocomplete="username" required placeholder="tu@tienda.com"></label><label>Contraseña<input name="password" type="password" autocomplete="current-password" required placeholder="Tu contraseña"></label><button class="button button-dark" type="submit">Iniciar sesión <span>↗</span></button><p class="form-message" id="login-message" role="alert"></p></form>
+      <p class="connection-note" id="connection-note">Verificando conexión con Oracle Cloud…</p>
+      <a class="return-link" href="/">← Volver a la tienda</a>
+    </div></div>
+  </section>
+
+  <div class="app-shell hidden" id="app-shell">
+    <aside class="sidebar">
+      <a href="/" class="brand">LUNA<span> ESTUDIO</span></a><p class="side-label">ADMINISTRACIÓN</p>
+      <nav class="navigation" aria-label="Navegación administrativa">
+        <button class="nav-link active" data-view="overview"><span>⌂</span> Resumen</button>
+        <button class="nav-link" data-view="products"><span>◇</span> Productos</button>
+        <button class="nav-link" data-view="orders"><span>▤</span> Pedidos</button>
+        <button class="nav-link" data-view="users"><span>♙</span> Clientes <span class="nav-count" id="user-nav-count">0</span></button>
+        <button class="nav-link" data-view="admins"><span>♧</span> Administradores</button>
+      </nav>
+      <div class="sidebar-bottom"><div class="database-status"><span class="status-dot" id="sidebar-dot"></span><span id="sidebar-db-status">Oracle sin conexión</span></div><div class="profile"><div class="avatar" id="profile-avatar">L</div><div class="profile-info"><strong id="profile-name">Administradora</strong><span id="profile-email"></span></div><button id="logout-button" class="logout-button" aria-label="Cerrar sesión">↗</button></div></div>
+    </aside>
+    <main class="main-content">
+      <header class="topbar"><div>Panel <span>/</span> <strong id="breadcrumb-current">Resumen</strong></div><div class="topbar-right"><span id="today-label"></span><button id="refresh-button" class="refresh-button" title="Actualizar datos" aria-label="Actualizar datos">⟳</button></div></header>
+      <div class="content-wrap"><div class="page-heading"><div><p class="eyebrow">LUNA ESTUDIO · GESTIÓN</p><h1 id="page-title">Resumen</h1><p id="page-subtitle" class="muted">Esto es lo que ocurre en tu tienda hoy.</p></div></div>
+        <div class="toast hidden" id="toast" role="status"></div>
+        <section class="view-panel active" id="view-overview">
+          <div class="stats-grid"><article class="stat-card"><span>CLIENTES</span><strong id="stat-users">—</strong><small>CUENTAS REGISTRADAS</small></article><article class="stat-card"><span>PEDIDOS</span><strong id="stat-orders">—</strong><small>VENTAS EN LA TIENDA</small></article><article class="stat-card"><span>PRODUCTOS</span><strong id="stat-products">—</strong><small>EN TU COLECCIÓN</small></article><article class="stat-card"><span>ADMINISTRADORES</span><strong id="stat-admins">—</strong><small>ACCESO AL PANEL</small></article></div>
+          <section class="content-card"><div class="card-heading"><div><h2>Pedidos recientes</h2><p class="muted">La actividad más reciente de tu tienda.</p></div><button class="text-button" data-go="orders">Ver todos →</button></div><div class="table-wrap"><table><thead><tr><th>PEDIDO</th><th>CLIENTE</th><th>FECHA</th><th>ESTADO</th><th>TOTAL</th></tr></thead><tbody id="recent-orders-body"></tbody></table><div class="empty-state hidden" id="recent-orders-empty">Aún no hay pedidos registrados.</div></div></section>
+        </section>
+        <section class="view-panel" id="view-products"><section class="content-card"><div class="card-heading"><div><h2>Tu colección</h2><p class="muted">Administra prendas, precios e inventario.</p></div><button class="button button-dark" id="open-product-form">＋ Añadir prenda</button></div><div class="table-wrap"><table><thead><tr><th>PRODUCTO</th><th>CATEGORÍA</th><th>PRECIO</th><th>INVENTARIO</th><th>ESTADO</th></tr></thead><tbody id="products-body"></tbody></table><div class="empty-state hidden" id="products-empty">Todavía no hay prendas. Añade la primera.</div></div></section></section>
+        <section class="view-panel" id="view-orders"><section class="content-card"><div class="card-heading"><div><h2>Pedidos</h2><p class="muted">Consulta los detalles y el estado de cada compra.</p></div><span class="record-count" id="orders-count"></span></div><div class="table-wrap"><table><thead><tr><th>PEDIDO</th><th>CLIENTE</th><th>ARTÍCULOS</th><th>FECHA</th><th>ESTADO</th><th>TOTAL</th></tr></thead><tbody id="orders-body"></tbody></table><div class="empty-state hidden" id="orders-empty">Aún no hay pedidos.</div></div></section></section>
+        <section class="view-panel" id="view-users"><section class="content-card"><div class="card-heading"><div><h2>Clientes</h2><p class="muted">Gestiona las cuentas de tu comunidad.</p></div><span class="record-count" id="users-count"></span></div><div class="table-wrap"><table><thead><tr><th>CLIENTE</th><th>CORREO</th><th>FECHA DE REGISTRO</th><th>ESTADO</th><th>ACCIÓN</th></tr></thead><tbody id="users-body"></tbody></table><div class="empty-state hidden" id="users-empty">Aún no hay clientes.</div></div></section></section>
+        <section class="view-panel" id="view-admins"><section class="content-card"><div class="card-heading"><div><h2>Equipo</h2><p class="muted">Personas con acceso al panel.</p></div><button class="button button-dark" id="open-admin-form">＋ Añadir administradora</button></div><div class="table-wrap"><table><thead><tr><th>NOMBRE</th><th>CORREO</th><th>ESTADO</th><th>FECHA DE ALTA</th></tr></thead><tbody id="admins-body"></tbody></table><div class="empty-state hidden" id="admins-empty">Aún no hay administradores.</div></div></section></section>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal-backdrop hidden" id="product-modal"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="product-modal-title"><div class="modal-heading"><div><p class="eyebrow">LA COLECCIÓN</p><h2 id="product-modal-title">Añadir prenda</h2></div><button class="close-modal icon-close" aria-label="Cerrar">×</button></div><form id="product-form" class="stack-form"><label>Nombre<input name="name" maxlength="120" required placeholder="Ej. Blusa de lino"></label><div class="form-row"><label>Categoría<input name="category" maxlength="80" required placeholder="Ej. Blusas"></label><label>Talla / unidad<input name="unit" maxlength="40" placeholder="Ej. XS–L"></label></div><div class="form-row"><label>Precio (MXN)<input name="price" type="number" min="0.01" step="0.01" required></label><label>Inventario<input name="stock" type="number" min="0" step="1" required></label></div><label>Descripción<textarea name="description" rows="3" maxlength="1000"></textarea></label><label>Imagen <span class="optional">(URL HTTPS o /images/)</span><input name="image" maxlength="1000" placeholder="https://…"></label><p class="form-message" id="product-message" role="alert"></p><div class="modal-actions"><button class="button button-light close-modal" type="button">Cancelar</button><button class="button button-dark" type="submit">Guardar prenda ↗</button></div></form></section></div>
+  <div class="modal-backdrop hidden" id="admin-modal"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title"><div class="modal-heading"><div><p class="eyebrow">GESTIÓN DEL EQUIPO</p><h2 id="admin-modal-title">Añadir administradora</h2></div><button class="close-modal icon-close" aria-label="Cerrar">×</button></div><form id="admin-form" class="stack-form"><label>Nombre completo<input name="name" maxlength="100" required></label><label>Correo electrónico<input name="email" type="email" required></label><label>Contraseña inicial<input name="password" type="password" minlength="10" maxlength="128" required></label><p class="form-message" id="admin-message" role="alert"></p><div class="modal-actions"><button class="button button-light close-modal" type="button">Cancelar</button><button class="button button-dark" type="submit">Crear cuenta ↗</button></div></form></section></div>
+</body>
+</html>

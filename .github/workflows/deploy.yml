@@ -1,0 +1,63 @@
+name: Deploy to VPS
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Prepare release archive
+        run: |
+          tar \
+            --exclude=.git \
+            --exclude=node_modules \
+            --exclude=.env \
+            --exclude=wallet \
+            -czf release.tar.gz .
+
+      - name: Configure SSH
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Upload release
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_PORT: ${{ secrets.VPS_SSH_PORT }}
+        run: |
+          port="${VPS_SSH_PORT:-22}"
+          scp -i ~/.ssh/deploy_key -P "$port" release.tar.gz \
+            "$VPS_USER@$VPS_HOST:/tmp/luna-release-${GITHUB_SHA}.tar.gz"
+
+      - name: Deploy and restart application
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_PORT: ${{ secrets.VPS_SSH_PORT }}
+          APP_ENV_FILE: ${{ secrets.APP_ENV_FILE }}
+        run: |
+          port="${VPS_SSH_PORT:-22}"
+          printf '%s' "$APP_ENV_FILE" | ssh -i ~/.ssh/deploy_key -p "$port" \
+            "$VPS_USER@$VPS_HOST" 'umask 077; mkdir -p /var/www/luna; cat > /var/www/luna/.env'
+          ssh -i ~/.ssh/deploy_key -p "$port" "$VPS_USER@$VPS_HOST" \
+            "set -e; mkdir -p /var/www/luna; tar -xzf /tmp/luna-release-${GITHUB_SHA}.tar.gz -C /var/www/luna; rm /tmp/luna-release-${GITHUB_SHA}.tar.gz; cd /var/www/luna; npm ci --omit=dev; npm run setup; npm run seed:admin; pm2 startOrReload ecosystem.config.js --env production; pm2 save"

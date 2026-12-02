@@ -1,0 +1,21 @@
+{
+  "name": "luna-tienda-ropa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tienda de ropa y panel administrativo con Oracle Cloud Free",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "setup": "node scripts/init-db.js",
+    "seed:admin": "node scripts/seed-admin.js",
+    "seed:products": "node scripts/seed-products.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "oracledb": "^6.10.0"
+  }
+}

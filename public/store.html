@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f1ec">
+  <meta name="description" content="Prendas con estilo, piezas versátiles y básicos esenciales en Luna Estudio.">
+  <title>Luna Estudio — Viste a tu manera</title>
+  <link rel="preconnect" href="https://images.unsplash.com">
+  <link rel="stylesheet" href="/store.css">
+  <script src="/store.js" defer></script>
+</head>
+<body>
+  <div class="announcement">ENVÍO GRATIS EN PEDIDOS MAYORES A $1,500 <span>·</span> NUEVA COLECCIÓN DISPONIBLE</div>
+  <header class="store-header">
+    <a class="wordmark" href="/" aria-label="Luna Estudio, inicio">LUNA<span> ESTUDIO</span></a>
+    <nav class="store-nav" aria-label="Navegación principal">
+      <a href="#novedades">Novedades</a><a href="#catalogo">Colección</a><a href="#historia">Nuestra esencia</a>
+    </nav>
+    <div class="header-actions">
+      <button class="account-trigger" id="account-open"><span aria-hidden="true">♙</span><span id="account-label">Mi cuenta</span></button>
+      <button class="cart-trigger" id="cart-open" aria-label="Abrir carrito">Bolsa <span id="cart-count">0</span></button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="novedades">
+      <img class="hero-image" src="https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&amp;fit=crop&amp;w=2200&amp;q=85" alt="Mujeres luciendo prendas de moda en tonos neutros">
+      <div class="hero-overlay"></div>
+      <div class="hero-copy">
+        <p class="eyebrow light">COLECCIÓN PRIMAVERA · 2026</p>
+        <h1>Tu estilo.<br><em>Tu propio ritmo.</em></h1>
+        <p>Piezas que se sienten tan bien como se ven. Descubre la nueva temporada.</p>
+        <a class="hero-link" href="#catalogo">DESCUBRE LA COLECCIÓN <span>↗</span></a>
+      </div>
+      <span class="hero-index">01 — LUNA ESTUDIO</span>
+    </section>
+
+    <section class="promise-row" aria-label="Beneficios">
+      <span>01 &nbsp; DISEÑO ATEMPORAL</span><span>02 &nbsp; DETALLES CON INTENCIÓN</span><span>03 &nbsp; HECHO PARA ACOMPAÑARTE</span>
+    </section>
+
+    <section class="catalog-section" id="catalogo">
+      <div class="section-heading">
+        <div><p class="eyebrow">SELECCIÓN LUNA</p><h2>Vestir también<br>es una forma de <em>sentir.</em></h2></div>
+        <p>Encuentra tus nuevos favoritos.<br>Prendas versátiles para todos tus días.</p>
+      </div>
+      <div class="collection-bar">
+        <div class="category-filters" id="category-filters" aria-label="Filtrar por categoría"></div>
+        <label class="search-field"><span aria-hidden="true">⌕</span><input id="product-search" type="search" placeholder="Buscar una prenda" aria-label="Buscar una prenda"></label>
+      </div>
+      <p class="store-notice hidden" id="store-notice" role="status"></p>
+      <div class="product-grid" id="product-grid" aria-live="polite"></div>
+      <div class="empty-state hidden" id="empty-catalog"><span>✳</span><h3>Algo bonito está por llegar</h3><p>Estamos preparando la colección para ti.</p></div>
+    </section>
+
+    <section class="story-section" id="historia">
+      <div class="story-image-wrap"><img src="https://images.unsplash.com/photo-1485230895905-ec40ba36b9bc?auto=format&amp;fit=crop&amp;w=1200&amp;q=85" alt="Detalle de una prenda de diseño y confección cuidadosa" loading="lazy"><span class="story-stamp">VÍSTETE<br>DE TI ✳</span></div>
+      <div class="story-copy"><p class="eyebrow">MENOS, PERO MEJOR</p><h2>Prendas para<br>volver a <em>elegir.</em></h2><p>Creemos en un armario que habla de ti. Siluetas cómodas, colores que combinan con tu vida y detalles que hacen especial lo cotidiano.</p><a href="#catalogo">ENCUENTRA TU FAVORITO <span>→</span></a></div>
+    </section>
+  </main>
+
+  <footer class="store-footer"><a class="wordmark" href="/">LUNA<span> ESTUDIO</span></a><span>Tu estilo, a tu manera.</span><a href="/admin">Acceso administrador</a></footer>
+
+  <div class="drawer-scrim hidden" id="drawer-scrim"></div>
+  <aside class="cart-drawer" id="cart-drawer" aria-label="Tu bolsa de compras" aria-hidden="true">
+    <div class="drawer-heading"><div><p class="eyebrow">TU SELECCIÓN</p><h2>Tu bolsa<span>.</span></h2></div><button class="close-button" data-close-drawer aria-label="Cerrar">×</button></div>
+    <div class="cart-items" id="cart-items"></div>
+    <div class="cart-empty" id="cart-empty"><span>◇</span><p>Tu bolsa aún está vacía.</p><button class="text-link" id="continue-shopping">Descubre la colección →</button></div>
+    <div class="cart-summary hidden" id="cart-summary"><div class="subtotal-row"><span>Subtotal</span><strong id="cart-subtotal">$0</strong></div><p>Envío calculado al confirmar tu pedido.</p><button class="checkout-button" id="checkout-button">Continuar con la compra ↗</button></div>
+  </aside>
+
+  <div class="modal-scrim hidden" id="auth-scrim">
+    <section class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+      <button class="close-button auth-close" data-close-auth aria-label="Cerrar">×</button>
+      <p class="eyebrow">UN ESPACIO PARA TI</p><h2 id="auth-title">Hola, de nuevo<span>.</span></h2>
+      <p class="auth-subtitle" id="auth-subtitle">Inicia sesión para continuar con tu compra.</p>
+      <div class="auth-tabs"><button class="auth-tab active" data-auth-mode="login">Iniciar sesión</button><button class="auth-tab" data-auth-mode="register">Crear cuenta</button></div>
+      <form class="auth-form" id="customer-login">
+        <label>Correo electrónico<input name="email" type="email" autocomplete="email" required></label>
+        <label>Contraseña<input name="password" type="password" autocomplete="current-password" required></label>
+        <p class="auth-error" id="login-error" role="alert"></p><button class="checkout-button" type="submit">Iniciar sesión →</button>
+      </form>
+      <form class="auth-form hidden" id="customer-register">
+        <label>Nombre completo<input name="name" maxlength="100" autocomplete="name" required></label>
+        <label>Correo electrónico<input name="email" type="email" autocomplete="email" required></label>
+        <label>Contraseña<input name="password" type="password" minlength="10" maxlength="128" autocomplete="new-password" placeholder="Mínimo 10 caracteres" required></label>
+        <p class="auth-error" id="register-error" role="alert"></p><button class="checkout-button" type="submit">Crear cuenta →</button>
+      </form>
+      <p class="auth-success hidden" id="auth-success" role="status"></p>
+    </section>
+  </div>
+  <div class="toast hidden" id="toast" role="status"></div>
+</body>
+</html>
