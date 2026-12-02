@@ -1,4 +1,4 @@
-name: Deploy to VPS
+name: Deploy to Windows laptop
 
 on:
   push:
@@ -10,54 +10,96 @@ permissions:
   contents: read
 
 concurrency:
-  group: production-deploy
-  cancel-in-progress: true
+  group: laptop-deploy
+  cancel-in-progress: false
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Windows, X64]
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Prepare release archive
-        run: |
-          tar \
-            --exclude=.git \
-            --exclude=node_modules \
-            --exclude=.env \
-            --exclude=wallet \
-            -czf "$RUNNER_TEMP/luna-release.tar.gz" .
-
-      - name: Configure SSH
+      - name: Deploy and start application
+        shell: powershell
         env:
-          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
-          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
-        run: |
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
-
-      - name: Upload release
-        env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_USER: ${{ secrets.VPS_USER }}
-          VPS_SSH_PORT: ${{ secrets.VPS_SSH_PORT }}
-        run: |
-          port="${VPS_SSH_PORT:-22}"
-          scp -i ~/.ssh/deploy_key -P "$port" "$RUNNER_TEMP/luna-release.tar.gz" \
-            "$VPS_USER@$VPS_HOST:/tmp/luna-release-${GITHUB_SHA}.tar.gz"
-
-      - name: Deploy and restart application
-        env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_USER: ${{ secrets.VPS_USER }}
-          VPS_SSH_PORT: ${{ secrets.VPS_SSH_PORT }}
           APP_ENV_FILE: ${{ secrets.APP_ENV_FILE }}
         run: |
-          port="${VPS_SSH_PORT:-22}"
-          printf '%s' "$APP_ENV_FILE" | ssh -i ~/.ssh/deploy_key -p "$port" \
-            "$VPS_USER@$VPS_HOST" 'umask 077; mkdir -p /var/www/luna; cat > /var/www/luna/.env'
-          ssh -i ~/.ssh/deploy_key -p "$port" "$VPS_USER@$VPS_HOST" \
-            "set -e; mkdir -p /var/www/luna; tar -xzf /tmp/luna-release-${GITHUB_SHA}.tar.gz -C /var/www/luna; rm /tmp/luna-release-${GITHUB_SHA}.tar.gz; cd /var/www/luna; npm ci --omit=dev; npm run setup; npm run seed:admin; pm2 startOrReload ecosystem.config.js --env production; pm2 save"
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:APP_ENV_FILE)) {
+            throw 'Add the APP_ENV_FILE repository secret before deploying.'
+          }
+
+          $appPath = Join-Path $env:USERPROFILE 'LunaTienda'
+          New-Item -ItemType Directory -Force -Path $appPath | Out-Null
+          robocopy $env:GITHUB_WORKSPACE $appPath /E /XD .git node_modules wallet /XF .env
+          if ($LASTEXITCODE -ge 8) {
+            throw "Could not copy the application files (robocopy exit code $LASTEXITCODE)."
+          }
+
+          $utf8WithoutBom = New-Object -TypeName System.Text.UTF8Encoding -ArgumentList $false
+          [System.IO.File]::WriteAllText(
+            (Join-Path $appPath '.env'),
+            $env:APP_ENV_FILE,
+            $utf8WithoutBom
+          )
+
+          Push-Location $appPath
+          try {
+            npm ci --omit=dev
+            if ($LASTEXITCODE -ne 0) { throw 'npm ci failed.' }
+            npm run setup
+            if ($LASTEXITCODE -ne 0) { throw 'Database setup failed.' }
+            npm run seed:admin
+            if ($LASTEXITCODE -ne 0) { throw 'Admin seed failed.' }
+          }
+          finally {
+            Pop-Location
+          }
+
+          $serverFile = Join-Path $appPath 'server.js'
+          $pidFile = Join-Path $appPath 'server.pid'
+          if (Test-Path $pidFile) {
+            $oldPid = 0
+            $pidText = (Get-Content $pidFile -Raw).Trim()
+            if ([int]::TryParse($pidText, [ref]$oldPid)) {
+              $oldProcess = Get-CimInstance Win32_Process -Filter "ProcessId = $oldPid"
+              if ($oldProcess -and $oldProcess.CommandLine -and
+                  $oldProcess.CommandLine.IndexOf($serverFile, [StringComparison]::OrdinalIgnoreCase) -ge 0) {
+                Stop-Process -Id $oldPid -Force
+              }
+            }
+            Remove-Item $pidFile -Force
+          }
+
+          $nodePath = (Get-Command node.exe -ErrorAction Stop).Source
+          $env:NODE_ENV = 'production'
+          $env:PORT = '3000'
+          $appProcess = Start-Process -FilePath $nodePath `
+            -ArgumentList ('"' + $serverFile + '"') `
+            -WorkingDirectory $appPath `
+            -RedirectStandardOutput (Join-Path $appPath 'server.stdout.log') `
+            -RedirectStandardError (Join-Path $appPath 'server.stderr.log') `
+            -WindowStyle Hidden -PassThru
+          Set-Content -Path $pidFile -Value $appProcess.Id -Encoding ASCII
+
+          $databaseConnected = $false
+          for ($attempt = 0; $attempt -lt 10; $attempt++) {
+            if ($appProcess.HasExited) { break }
+            try {
+              $health = Invoke-RestMethod -Uri 'http://localhost:3000/api/health' -TimeoutSec 5
+              if ($health.database -eq 'connected') {
+                $databaseConnected = $true
+                break
+              }
+            }
+            catch {
+              Write-Warning "Health check attempt $($attempt + 1) failed: $($_.Exception.Message)"
+            }
+            Start-Sleep -Seconds 2
+          }
+
+          if (-not $databaseConnected) {
+            Get-Content (Join-Path $appPath 'server.stderr.log') -Tail 30 -ErrorAction SilentlyContinue
+            throw 'The application did not become healthy. Check server.stderr.log on the laptop.'
+          }
